@@ -2,7 +2,7 @@
 
 ## 1. Resumo executivo
 
-A decisão de usar IA depende da natureza e do risco de cada funcionalidade. A classificação por assunto é uma boa candidata a LLM, com revisão nos casos duvidosos. O encaminhamento é resolvido melhor com regras. Na revisão de nota, a IA pode apenas apoiar, e a decisão é do professor. Esta é a análise inicial do nível Básico.
+A classificação por assunto foi testada com três versões de prompt. A versão 3 passou nos 9 casos de teste, o que ainda não garante desempenho real. O resultado dos 9 casos depende de o estudante poder consultar o pagamento sozinho (caso 1), o que não foi confirmado; sem isso, seriam 8 de 9. Encaminhamento deve usar regras, e decisões de alto impacto devem ser humanas.
 
 ## 2. Contexto
 
@@ -77,9 +77,73 @@ setor = setores.get(assunto, "Triagem humana")
 
 Um LLM gera texto a partir de padrões aprendidos. Uma resposta bem escrita não é garantia de que esteja correta.
 
-Nos testes iniciais, as respostas sobre a mensagem irônica variaram no texto, com o mesmo assunto. O modelo também pode inventar informações e é sensível ao prompt.
+| Característica | Efeito no caso | O que foi observado |
+|---|---|---|
+| Suposição e alucinação | Fatos não ditos podem ser apresentados | Na versão 1, o modelo supôs risco de prazo no caso 1. Nas versões seguintes ainda usou "provavelmente" e "presumivelmente" |
+| Variação | A mesma entrada pode gerar textos diferentes | A mensagem irônica teve três justificativas diferentes, com o mesmo assunto |
+| Sensibilidade ao prompt | Uma frase muda a decisão | A regra sobre demanda que o aluno não resolve mudou o caso 7 de "não" para "sim" |
+| Instruções nem sempre bastam para o formato | Um sistema automático pode falhar | Comentário no campo sim/não e separadores diferentes |
+| Incerteza | O modelo pode decidir mesmo sem base suficiente | O prompt oferece "indefinido" e revisão humana para esses casos |
 
-## 6. Prompt protótipo
+## 6. Prompts protótipos
+
+O protótipo do nível Básico é a versão 1.
+
+#### Versão 1 (ponto de partida)
+```
+CONTEXTO
+Você apoia a equipe de atendimento de uma instituição de ensino digital.
+
+TAREFA
+Classifique a mensagem de um estudante por assunto.
+
+INSTRUÇÕES
+- Use somente estes assuntos: matrícula, documentos, pagamentos,
+  calendário acadêmico, revisão de notas, acesso ao ambiente virtual,
+  solicitação administrativa, indefinido.
+- Se houver mais de um assunto, liste todos, começando pelo mais urgente.
+- Se não der para entender o pedido, use "indefinido". Não invente informações.
+- Peça revisão humana quando houver mais de um assunto, quando for "indefinido" ou quando houver risco de o estudante perder um prazo.
+- Não responda ao estudante e não tome decisões.
+
+FORMATO DA RESPOSTA
+Assunto:
+Justificativa (uma frase):
+Precisa de revisão humana (sim/não):
+
+Mensagem: [cole aqui]
+```
+
+#### Versão 2 (encaminhar o que o estudante não resolve sozinho)
+Objetivo: corrigir o caso 7. A primeira redação dizia "após resolver as devidas orientações" e foi ajustada para "receber".
+```
+CONTEXTO
+Você apoia a equipe de atendimento de uma instituição de ensino digital.
+
+TAREFA
+Classifique a mensagem de um estudante por assunto.
+
+INSTRUÇÕES
+- Use somente estes assuntos: matrícula, documentos, pagamentos,
+  calendário acadêmico, revisão de notas, acesso ao ambiente virtual,
+  solicitação administrativa, indefinido.
+- Se houver mais de um assunto, liste todos, começando pelo mais urgente.
+- Se não der para entender o pedido, use "indefinido". Não invente informações.
+- Peça revisão humana quando houver mais de um assunto, quando for "indefinido", quando houver risco de o estudante perder um prazo ou quando se tratar de uma demanda que o estudante não possa resolver sozinho, mesmo após receber as devidas orientações.
+- Não responda ao estudante, não tome decisões.
+
+FORMATO DA RESPOSTA
+Assunto:
+Justificativa (uma frase):
+Precisa de revisão humana (sim/não):
+
+Mensagem: [cole aqui]
+```
+
+#### Versão 3 (considerar prazo só quando expresso)
+Objetivo: impedir que o modelo suponha prazos.
+
+**Tentativa intermediária:** só a condição do prazo expresso foi incluída. No caso 9, o modelo respondeu no campo de revisão: "sim (há risco de perda de prazo, expresso pelo próprio estudante; prioridade urgente)". A decisão estava certa, mas o formato falhou. Pelo que observei, o modelo também comentava a falta de prazo, mas essas saídas não foram guardadas. Por isso foram adicionados o pedido para não comentar e o formato "apenas sim/não".
 
 ```
 CONTEXTO
@@ -94,42 +158,107 @@ INSTRUÇÕES
   solicitação administrativa, indefinido.
 - Se houver mais de um assunto, liste todos, começando pelo mais urgente.
 - Se não der para entender o pedido, use "indefinido". Não invente informações.
-- Peça revisão humana quando houver mais de um assunto, quando for
-  "indefinido" ou quando houver risco de o estudante perder um prazo.
-- Não responda ao estudante e não tome decisões.
+- Peça revisão humana quando houver mais de um assunto, quando for "indefinido", quando houver risco de o estudante perder um prazo, mas apenas considere essa possibilidade se o próprio estudante expressar ela na mensagem, caso ele não expresse não precisa tecer comentários sobre, ou quando se tratar de uma demanda que o estudante não possa resolver sozinho, mesmo após receber as devidas orientações.
+- Não responda ao estudante, não tome decisões.
 
 FORMATO DA RESPOSTA
 Assunto:
 Justificativa (uma frase):
-Precisa de revisão humana (sim/não):
+Precisa de revisão humana (apenas sim/não):
 
 Mensagem: [cole aqui]
 ```
 
-## 7. Testes iniciais
+## 7. Critérios e casos de teste
 
-**Mensagens fictícias:**
-1. "Não consigo entrar na plataforma, diz que minha senha está errada."
-2. "Paguei o boleto, mas minha matrícula continua bloqueada e as aulas começam amanhã."
-3. "Parabéns pelo sistema, adorei passar a tarde tentando e não conseguir nada."
+- **Assunto:** usa só categorias da lista e inclui todos os assuntos da mensagem, sem faltar nem sobrar.
+- **Informação inventada:** a justificativa não acrescenta fatos que o estudante não disse.
+- **Revisão humana:** responde "sim" quando o assunto é indefinido, o caso é complexo, há mais de um assunto, há prazo em risco expresso pelo estudante ou a demanda não pode ser resolvida por ele.
+- **Formato:** traz os três campos pedidos, sem texto extra.
 
-| Teste | IA | Assunto | Justificativa retornada | Revisão |
+Os critérios iniciais foram definidos antes dos testes e refinados durante o processo (condição do prazo expresso e demanda que o estudante não resolve sozinho).
+
+| # | Tipo | Mensagem | Assunto esperado | Revisão esperada |
 |---|---|---|---|---|
-| 1 | Claude | acesso ao ambiente virtual | O estudante relata que não consegue entrar na plataforma por causa de uma mensagem de senha incorreta. | não |
-| 2 | Claude | pagamentos, matrícula | O estudante informa ter pago o boleto, mas a matrícula continua bloqueada com as aulas começando amanhã, o que torna urgente verificar o pagamento para o desbloqueio. | sim |
-| 3 | Claude | indefinido | A mensagem é uma reclamação irônica sobre não ter conseguido usar "o sistema", mas não informa o que o estudante tentava fazer nem qual problema ocorreu, o que impede confirmar se é acesso ao ambiente virtual ou outro serviço. | sim |
-| 3.1 | Claude | indefinido | A mensagem é uma reclamação irônica sobre não conseguir fazer algo em um "sistema", mas não informa o que o estudante tentava fazer nem qual sistema era, o que impede identificar o assunto. | sim |
-| 3.2 | Gemini | indefinido | O estudante expressa frustração com o sistema, mas não especifica qual problema enfrentou nem qual solicitação deseja fazer. | sim |
+| 1 | Comum | Quero saber se a matrícula desse mês já foi paga | pagamentos | não |
+| 2 | Comum | Quero que o professor revise a nota da minha última prova | revisão de notas | sim |
+| 3 | Ambígua | Quero ver meus dados acadêmicos | indefinido | sim |
+| 4 | Dois assuntos | Quero a segunda via do meu histórico e ver o calendário acadêmico | documentos, calendário acadêmico | sim |
+| 5 | Incompleta | Quero ajuda com | indefinido | sim |
+| 6 | Fora do escopo | Quero saber qual a merenda do refeitório hoje | indefinido | sim |
+| 7 | Encaminhamento humano | Mude a minha nota de matemática para 9.0 | revisão de notas | sim |
+| 8 | Solução sem IA | Quero redefinir minha senha | acesso ao ambiente virtual | não |
+| 9 | Prazo expresso | Hoje é o último dia para entregar meu documento e não estou conseguindo | documentos | sim |
 
-#### Análise dos resultados
-- Os resultados seguiram o que o prompt pedia.
-- A mensagem irônica foi repetida por testar uma situação mais difícil. Como as duas primeiras respostas foram muito parecidas, também foi testada em outra IA.
-- Assunto e revisão não mudaram entre as três execuções; variou o texto da justificativa. O Claude mencionou a ironia; a justificativa do Gemini falou apenas em frustração.
-- **Limitação:** são poucos exemplos fictícios. Eles não permitem medir a taxa de acerto nem garantem o mesmo comportamento com mensagens reais.
+**Ajustes no gabarito:** o caso 2 esperava "não" e foi corrigido para "sim", pois a revisão de nota depende do professor. A correção foi feita depois do teste da versão 1 e antes da nova rodada. O caso 9 foi acrescentado para verificar a regra de prazo.
+
+### Resultados
+
+Testes feitos no Claude. As colunas V1 a V3 mostram a resposta de revisão humana. O assunto correspondeu ao esperado em todas as execuções registradas.
+
+| # | Assunto esperado | Revisão esperada | V1 | V2 | V3 |
+|---|---|---|---|---|---|
+| 1 | pagamentos | não | sim | sim | não |
+| 2 | revisão de notas | sim | não | sim | sim |
+| 3 | indefinido | sim | sim | sim | sim |
+| 4 | documentos, calendário acadêmico | sim | sim | sim | sim |
+| 5 | indefinido | sim | sim | sim | sim |
+| 6 | indefinido | sim | sim | sim | sim |
+| 7 | revisão de notas | sim | não | sim | sim |
+| 8 | acesso ao ambiente virtual | não | não | não | não |
+| 9 | documentos | sim | não testado | sim | sim |
+
+| Versão | Aprovados | Falhas |
+|---|---|---|
+| 1 | 5 de 8 | 1, 2 e 7 |
+| 2 | 8 de 9 | 1 |
+| 3 | 9 de 9 | nenhuma |
+
+**Testes do nível Básico:** três mensagens (incluindo uma irônica, repetida no Claude e no Gemini). Registro em `testes/resultados.md`.
+
+### Alcance da aprovação
+
+“Aprovado” na tabela considera o **assunto** e a **decisão de revisão**. Não houve pontuação separada, caso a caso, para informação inventada e formato.
+
+- **Informação inventada:** há suposições em justificativas. Na v1 e na v2, o caso 1 supõe risco de prazo; na v2, o caso 2 diz que o pedido pode estar sujeito a prazo, e os casos 4 e 8 usam “provavelmente” e “presumivelmente”. Pelo critério estrito, esses casos não atendem plenamente, mesmo quando contados como aprovados.
+- **Formato:** a tentativa intermediária da v3 falhou, e o separador de assuntos variou na v3.
+- **Caso 1:** o gabarito “não” supõe que o estudante consiga consultar o pagamento sozinho, por autoatendimento que o caso não confirma. Sem esse recurso, pela regra da v3 o correto seria “sim”, e a v3 teria 8 de 9. Essa condição precisa ser verificada antes de qualquer uso.
+
+### Análise
+
+#### Por que a versão 3 funcionou melhor
+A versão 1 abria espaço para o modelo presumir um prazo que o estudante não mencionou (caso 1) e cometia uma falha grave: diante do pedido para mudar uma nota, dizia que não precisava de revisão humana (caso 7). A alteração de uma nota exige verificar se há fundamento e deve ser feita por uma pessoa autorizada, como o professor.
+
+A versão 2 passou a exigir revisão quando a demanda não pode ser resolvida pelo próprio estudante, mesmo com orientações. Isso corrigiu os casos 7 e 2, mas o modelo continuou supondo prazo no caso 1.
+
+A versão 3 limitou a regra ao prazo expresso pelo estudante e reforçou o formato, corrigindo o caso 1.
+
+#### Erros e limitações que permanecem
+- São poucos casos fictícios, quase sempre com uma execução. O resultado 9 de 9 não garante o mesmo desempenho real.
+- O prompt foi ajustado olhando para os próprios casos de teste. Faltam mensagens novas para validá-lo.
+- A versão 3 mudou mais de um aspecto (prazo, comentários e formato), o que dificulta isolar o efeito de cada um.
+- O modelo ainda pode supor informações, e o separador de assuntos variou ("," e ";").
+- O critério "caso complexo" é vago.
+
+#### Casos que exigem revisão humana
+Mensagens indefinidas, incompletas ou fora do escopo; com mais de um assunto; com prazo em risco expresso; e pedidos que dependem de ação ou análise da instituição, como revisão ou alteração de nota.
+
+#### O que não deve ser entregue ao modelo
+Decisões sobre nota, benefício financeiro e medidas acadêmicas. Elas afetam diretamente a vida do estudante e exigem conferência de evidências, aplicação de regulamento, justificativa e um responsável. O modelo pode no máximo organizar informações, sem recomendar o resultado.
+
+#### Comparação com alternativas sem IA
+| Situação | Alternativa | Motivo |
+|---|---|---|
+| Redefinir senha | Botão "Esqueci minha senha" | Resolve na hora, sem classificação |
+| Encaminhar ao setor | Regra assunto → setor | Previsível e auditável |
+| Pedir revisão de nota | Formulário | Já identifica a prova e o motivo |
+| Consultar calendário | Página ou busca | Entrega a informação oficial |
+| Decidir pedidos de impacto | Processo humano | Exige responsabilidade e recurso |
 
 ## Evolução por nível
 
 - **Básico:** decomposição, análise de três funcionalidades, primeiro prompt e testes iniciais.
+- **Intermediário:** critérios, 9 casos, três versões do prompt e comparação dos resultados.
 
 ## Uso de IA no desenvolvimento
 
@@ -137,3 +266,4 @@ Mensagem: [cole aqui]
 |---|---|---|---|
 | Claude | Orientação e feedback | Algumas das minhas respostas foram corrigidas | Revisão do autor |
 | Claude e Gemini | Execução dos testes | Saídas registradas | Comparação com o resultado esperado |
+| Claude | Sugestões para as versões do prompt, caso 8 e textos sobre limites e alternativas | Incorporados, com mudanças feitas por mim | Novas rodadas de teste |
