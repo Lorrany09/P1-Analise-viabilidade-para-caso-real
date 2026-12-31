@@ -2,7 +2,7 @@
 
 > **Pergunta motriz:** *Esse problema deveria realmente ser resolvido com inteligência artificial?*
 
-Compreensão do problema, análise inicial e primeiro prompt protótipo para o atendimento de uma instituição de ensino digital.
+Análise do problema, iteração de prompts, critérios e testes para o atendimento de uma instituição de ensino digital.
 
 ---
 
@@ -19,19 +19,23 @@ A direção considera usar IA para classificar, priorizar e encaminhar mensagens
 
 ---
 
-## Análise Inicial
+## Resultados dos Testes da Classificação
 
-| Funcionalidade analisada | Conclusão |
-|---|---|
-| Classificação por assunto | Adequada a um LLM, com revisão nos casos duvidosos |
-| Encaminhamento ao setor | Uma regra resolve |
-| Apoio à revisão de nota | IA apenas como apoio; a decisão é do professor |
+| Versão do prompt | Principal mudança | Casos aprovados |
+|---|---|---|
+| v1 | Ponto de partida | 5 de 8 |
+| v2 | Revisão humana para o que o estudante não resolve sozinho | 8 de 9 |
+| v3 | Prazo considerado só quando expresso e ajuste de formato | 9 de 9* |
+
+\*O resultado dos 9 casos depende de o estudante poder consultar o pagamento sozinho (caso 1), o que não foi confirmado; sem isso, seriam 8 de 9.
+
+A amostra é pequena e o prompt foi ajustado sobre os próprios casos. O resultado não garante o mesmo desempenho com mensagens reais.
 
 ---
 
 ## Artefatos da Entrega
 
-- **[Memorando Técnico](./MEMORANDO_TECNICO.md):** decomposição do problema, análise das funcionalidades, prompt protótipo e testes iniciais.
+- **[Memorando Técnico](./MEMORANDO_TECNICO.md):** análise das funcionalidades, limitações dos LLMs, três versões do prompt, critérios e casos de teste.
 - **[Resultados dos testes](./testes/resultados.md):** saídas obtidas com os modelos.
 
 ---
@@ -39,7 +43,7 @@ A direção considera usar IA para classificar, priorizar e encaminhar mensagens
 ## Estrutura dos Arquivos
 
 ```
-.
+P1-Analise-viabilidade-para-caso-real/
 ├── testes/
 │   └── resultados.md
 ├── README.md
@@ -61,19 +65,20 @@ A direção considera usar IA para classificar, priorizar e encaminhar mensagens
 
 Use somente mensagens fictícias.
 
-1. Abra o [memorando](./MEMORANDO_TECNICO.md) e copie o prompt na seção **6. Prompt**.
+1. Abra o [memorando](./MEMORANDO_TECNICO.md) e copie o prompt na seção **6. Prompts**.
 2. Em uma conversa nova para cada mensagem, cole o prompt e substitua `[cole aqui]`.
-3. Use as mensagens da seção **7. Testes iniciais**.
-4. Compare a resposta com o assunto esperado e a necessidade de revisão. As saídas podem variar.
+3. Use as mensagens da seção **7. Critérios e casos de teste**.
+4. Compare a resposta com os critérios e o resultado esperado. As saídas podem variar.
 
 ---
 
 ## Evolução Incremental (Tags)
 
 - **`p1-basico`:** decomposição do atendimento, análise de três funcionalidades, primeiro prompt e testes iniciais.
+- **`p1-intermediario`:** critérios de avaliação, nove casos de teste, três versões do prompt e comparação dos resultados.
 
 ---
 
 ## Autor
 
-**[Lorrany Queiroz Dantas Vital](https://github.com/Lorrany09)**
+Desenvolvido por **Lorrany Queiroz Dantas Vital**
