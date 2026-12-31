@@ -257,8 +257,9 @@ Decisões sobre nota, benefício financeiro e medidas acadêmicas. Elas afetam d
 
 ## Evolução por nível
 
-- **Básico:** decomposição, análise de três funcionalidades, primeiro prompt e testes iniciais.
-- **Intermediário:** critérios, 9 casos, três versões do prompt e comparação dos resultados.
+- **Básico (compreender o problema):** a proposta foi dividida em seis atividades e três foram analisadas em profundidade: classificação por assunto, encaminhamento ao setor e apoio à revisão de nota. O primeiro prompt de classificação foi testado com três mensagens fictícias, incluindo uma irônica. A principal conclusão foi que a adequação da IA depende da natureza e do risco de cada tarefa.
+
+- **Intermediário (testar as impressões):** foram definidos critérios de avaliação e casos de teste, e o prompt passou por três versões. A versão 1 acertou 5 de 8 casos e dispensou a revisão humana em um pedido de alteração de nota. A versão 2 corrigiu essa falha e acertou 8 de 9, já com um caso de prazo acrescentado. A versão 3 passou nos 9 casos ao considerar o prazo somente quando o estudante o menciona, com a ressalva sobre o caso 1 descrita na análise dos resultados.
 
 ## Uso de IA no desenvolvimento
 
